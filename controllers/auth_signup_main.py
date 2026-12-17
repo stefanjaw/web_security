@@ -148,7 +148,7 @@ class AuthSignupHomeInherited(AuthSignupHome):
 
             _logger.warning(
                 "========== TEMPLATE BEFORE ==========\n%s\n======================================",
-                template.sudo().body_html,
+                template_id.sudo().body_html,
             )
 
             template_id.sudo().write({

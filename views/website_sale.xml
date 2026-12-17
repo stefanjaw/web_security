@@ -10,152 +10,145 @@
 
                 <xpath expr="//button[@name='o_payment_submit_button']" position="before">
                     <t t-if="request.env.user.email_verified == False and request.env.company.email_verification == True">
-                        <!--<div >-->
-                            <!-- style="display: flex;" -->
-                            <t t-if="request.env.user.id == 4">
-                                <a t-attf-href="/web/login?redirect=/web/login?redirect=/shop/payment" t-attf-class="#{_cta_classes} btn btn-secondary #{not website_sale_order._is_cart_ready() and 'disabled'} #{_form_send_navigation and 'order-lg-3 w-100 w-lg-auto ms-lg-auto' or 'w-100'}">Sign in</a>
-                            </t>
-                            <t t-else="">
-                                <script>
-                                    let observer;
-                                    window.addEventListener('load', function () {
-                                        console.log("===== Observer paymentButton");
-                                
-                                        const paymentButton = document.querySelector(
-                                            'button[name="o_payment_submit_button"]'
-                                        );
-                                        if (!paymentButton) return;
-                                
-                                        // Force initial state
-                                        paymentButton.disabled = true;
-                                
-                                        observer = new MutationObserver(() =&gt; {
-                                            if (!paymentButton.disabled) {
-                                                console.log("===== Re-disabling paymentButton");
-                                                paymentButton.disabled = true;
-                                            }
-                                        });
-                                        
-                                        observer.observe(paymentButton, {
-                                            attributes: true,
-                                            attributeFilter: ['disabled']
-                                        });
+                        <t t-if="request.env.user.id == 4">
+                            <a t-attf-href="/web/login?redirect=/web/login?redirect=/shop/payment" t-attf-class="#{_cta_classes} btn btn-secondary #{not website_sale_order._is_cart_ready() and 'disabled'} #{_form_send_navigation and 'order-lg-3 w-100 w-lg-auto ms-lg-auto' or 'w-100'}">
+                                Sign in
+                            </a>
+                        </t>
+                        <t t-else="">
+                            <script>
+                                console.log("Loading Web Security");
+                
+                                let observer;
+                                let verify_email_action = "verify_email";
+                                let intervalDelay = 5000;
+                                let intervalId = null;
+                
+                                function setCardSectionDisabled(disabled) {
+                                    const container = document.querySelector('#o_payment_methods, #payment_method');
+                                    if (!container) return;
+                
+                                    container.inert = disabled;
+                                    container.querySelectorAll('input, select, textarea, button').forEach(el =&gt; {
+                                        el.disabled = disabled;
                                     });
-                                </script>
-                                
-                                <script>
-                                    console.log("Loading Web Security");
-                                    
-                                    let verify_email_action = "verify_email";
-                                    let paymentButton = document.querySelector('button[name="o_payment_submit_button"]');
-                                    let intervalDelay = 5000;
-                                    let intervalId = null;
-                                    
-                                    function verifyEmail() {
-                                        console.log('verifyEmail');
-                                        
-                                        const formElement = document.getElementById('o_payment_form');
-                                        const verify_email_txt = document.getElementById('verify_email_txt');
-                                        const transactionRoute = formElement.getAttribute('data-transaction-route');
-                                        const url = window.location.origin + transactionRoute;
-                                        
-                                        const accessToken = formElement.getAttribute('data-access-token');
-                                        const csrf_token = odoo.csrf_token;
-                                        
-                                        let data = {
-                                          "id": 4,
-                                          "jsonrpc": "2.0",
-                                          "method": "call",
-                                          "params": {
-                                            "verify_email_action":verify_email_action,
-                                            "access_token": accessToken,
-                                            "csrf_token": csrf_token
-                                          }
-                                        };
-                                        
-                                        fetch(url, {
-                                          method: 'POST',
-                                          headers: {
-                                            'Content-Type': 'application/json'
-                                          },
-                                          body: JSON.stringify(data)
-                                        })
-                                        .then(response =&gt; response.json())
-                                        .then(result =&gt; {
-                                          
-                                          if (result &amp;&amp; result.result &amp;&amp; result.result.error) {
-                                            console.error('Error from server:', result.result.error);
-                                          } else {
-
-                                            intervalDelay = result.result.email_verification_delay * 1000;
-                                            
-                                            if (intervalId !== null) {
-                                                console.log("Updating interval ID:", intervalId);
-                                                clearInterval(intervalId);
-                                                intervalId = setInterval(verifyEmail, intervalDelay); 
-                                            }
-                                            
-                                            if (document.getElementById('verify_email_txt') ) {
-                                                if (intervalId !== null) {
-                                                    console.log("interval ID:", intervalId);
-                                                } else {
-                                                    intervalId = setInterval(verifyEmail, intervalDelay); 
-                                                }
-                                                if (result.result.email_verified == true){
-                                                    console.log("email_verified");
-                                                    clearInterval(intervalId);
-
-                                                    let paymentButton = document.querySelector('button[name="o_payment_submit_button"]');
+                                }
                 
-                                                    if (paymentButton &amp;&amp; observer){
-                                                        disableObserver();
-                                                        disable_payment_button(false);
-                                                        
-                                                    }
-                                                    disable_payment_button(false);
-                                                } else if (result.result.verify_email_action == 'refresh'){
-                                                    console.log("Refresh");
-                                                    
-                                                    disable_payment_button(true);
-                                                    
-                                                } else {
-                                                    console.log("==&gt; Error no action found");
-                                                }
-                                            
-                                                verify_email_txt.textContent = result.result.message;
-                
-                                                verify_email_action = result.result.verify_email_action
-                                            } 
-                                          }
-                                        })
-                                        .catch(error =&gt; {
-                                          console.error('Error:', error);
-                                        });
-                                        
-                
-                
+                                function disable_payment_button(disabled) {
+                                    const paymentButton = document.querySelector('button[name="o_payment_submit_button"]');
+                                    if (paymentButton) {
+                                        console.log("\tdisable_payment_button:", disabled);
+                                        paymentButton.disabled = disabled;
                                     }
+                                    setCardSectionDisabled(disabled);
+                                }
                 
-                                    function disable_payment_button(disabled){
-                                        const paymentButton = document.querySelector(
-                                            'button[name="o_payment_submit_button"]'
-                                        );
-                                        if (paymentButton){
-                                            console.log("\tdisable_payment_button:", disabled);
-                                            paymentButton.disabled = disabled;
-                                        }
-                                    }
-                
-                                    function disableObserver() {
+                                function disableObserver() {
+                                    if (observer) {
                                         observer.disconnect();
                                         console.log("Observer has been disabled");
                                     }
-                                </script>
-                                
-                                <p id="verify_email_txt" style="color:red;">
-                                  Check your email &amp; click on the provided link to verify your email address. This is required to complete your purchase. If you did not receive an email, please <a href="#" onclick="verifyEmail(); return false;"><b>click here</b></a> to resend it.
-                                </p>
-                            </t>
+                                }
+                
+                                window.addEventListener('load', function () {
+                                    console.log("===== Observer paymentButton");
+                
+                                    setCardSectionDisabled(true);
+                
+                                    const paymentButton = document.querySelector('button[name="o_payment_submit_button"]');
+                                    if (!paymentButton) return;
+                
+                                    paymentButton.disabled = true;
+                
+                                    observer = new MutationObserver(() =&gt; {
+                                        if (!paymentButton.disabled) {
+                                            console.log("===== Re-disabling paymentButton");
+                                            paymentButton.disabled = true;
+                                        }
+                                    });
+                
+                                    observer.observe(paymentButton, {
+                                        attributes: true,
+                                        attributeFilter: ['disabled']
+                                    });
+                                });
+                
+                                function verifyEmail() {
+                                    console.log('verifyEmail');
+                
+                                    const formElement = document.getElementById('o_payment_form');
+                                    const verify_email_txt = document.getElementById('verify_email_txt');
+                                    const transactionRoute = formElement.getAttribute('data-transaction-route');
+                                    const url = window.location.origin + transactionRoute;
+                
+                                    const accessToken = formElement.getAttribute('data-access-token');
+                                    const csrf_token = odoo.csrf_token;
+                
+                                    let data = {
+                                        "id": 4,
+                                        "jsonrpc": "2.0",
+                                        "method": "call",
+                                        "params": {
+                                            "verify_email_action": verify_email_action,
+                                            "access_token": accessToken,
+                                            "csrf_token": csrf_token
+                                        }
+                                    };
+                
+                                    fetch(url, {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json'
+                                        },
+                                        body: JSON.stringify(data)
+                                    })
+                                    .then(response =&gt; response.json())
+                                    .then(result =&gt; {
+                                        if (result &amp;&amp; result.result &amp;&amp; result.result.error) {
+                                            console.error('Error from server:', result.result.error);
+                                        } else {
+                                            intervalDelay = result.result.email_verification_delay * 1000;
+                
+                                            if (intervalId !== null) {
+                                                console.log("Updating interval ID:", intervalId);
+                                                clearInterval(intervalId);
+                                                intervalId = setInterval(verifyEmail, intervalDelay);
+                                            }
+                
+                                            if (document.getElementById('verify_email_txt')) {
+                                                if (intervalId !== null) {
+                                                    console.log("interval ID:", intervalId);
+                                                } else {
+                                                    intervalId = setInterval(verifyEmail, intervalDelay);
+                                                }
+                
+                                                if (result.result.email_verified == true) {
+                                                    console.log("email_verified");
+                                                    clearInterval(intervalId);
+                                                    disableObserver();
+                                                    disable_payment_button(false);
+                                                } else if (result.result.verify_email_action == 'refresh') {
+                                                    console.log("Refresh");
+                                                    disable_payment_button(true);
+                                                } else {
+                                                    console.log("==&gt; Error no action found");
+                                                }
+                
+                                                verify_email_txt.textContent = result.result.message;
+                                                verify_email_action = result.result.verify_email_action;
+                                            }
+                                        }
+                                    })
+                                    .catch(error =&gt; {
+                                        console.error('Error:', error);
+                                    });
+                                }
+                            </script>
+                
+                            <p id="verify_email_txt" style="color:red;">
+                                Check your email &amp; click on the provided link to verify your email address. This is required to complete your purchase. If you did not receive an email, please <a href="#" onclick="verifyEmail(); return false;"><b>click here</b></a> to resend it.
+                            </p>
+                        </t>
                     </t>
                 </xpath>
     
